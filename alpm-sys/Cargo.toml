@@ -22,7 +22,7 @@ docs-rs = []
 default= ["pkg-config"]
 
 [build-dependencies]
-bindgen = { version = "0.72.1", optional = true, default-features = false, features = ["runtime"] }
+bindgen = { version = "0.73.2", optional = true, default-features = false, features = ["runtime"] }
 pkg-config = { version = "0.3.32", optional = true }
 
 [package.metadata.docs.rs]
