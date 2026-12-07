@@ -42,7 +42,9 @@ pub fn alpm_with_conf(conf: &Config) -> alpm::Result<Alpm> {
 /// ```
 pub fn configure_alpm(alpm: &mut Alpm, conf: &Config) -> alpm::Result<()> {
     alpm.set_cachedirs(conf.cache_dir.iter())?;
-    alpm.set_hookdirs(conf.hook_dir.iter())?;
+    for hook_dir in &conf.hook_dir {
+        alpm.add_hookdir(hook_dir.as_str())?;
+    }
     alpm.set_gpgdir(&*conf.gpg_dir)?;
     alpm.set_logfile(&*conf.log_file)?;
     alpm.set_ignorepkgs(conf.ignore_pkg.iter())?;
