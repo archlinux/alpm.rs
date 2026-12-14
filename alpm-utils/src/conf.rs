@@ -42,9 +42,7 @@ pub fn alpm_with_conf(conf: &Config) -> alpm::Result<Alpm> {
 /// ```
 pub fn configure_alpm(alpm: &mut Alpm, conf: &Config) -> alpm::Result<()> {
     alpm.set_cachedirs(conf.cache_dir.iter())?;
-    for hook_dir in &conf.hook_dir {
-        alpm.add_hookdir(hook_dir.as_str())?;
-    }
+    set_hook_dirs(alpm, &conf.hook_dir)?;
     alpm.set_gpgdir(&*conf.gpg_dir)?;
     alpm.set_logfile(&*conf.log_file)?;
     alpm.set_ignorepkgs(conf.ignore_pkg.iter())?;
@@ -68,6 +66,26 @@ pub fn configure_alpm(alpm: &mut Alpm, conf: &Config) -> alpm::Result<()> {
     }
 
     Ok(())
+}
+
+/// Keeps libalpm's system hook dir and replaces every other hook dir with `hook_dirs`.
+///
+/// `alpm_initialize` starts the list with the system hook dir (SYSHOOKDIR) and pacman adds
+/// `HookDir` on top of it, so the first entry is kept. Replacing the rest, instead of adding to
+/// it, means a second config applied to the same handle drops the hook dirs of the first one.
+fn set_hook_dirs(alpm: &mut Alpm, hook_dirs: &[String]) -> alpm::Result<()> {
+    let system_hook_dir = alpm.hookdirs().iter().next().map(str::to_string);
+    let dirs: Vec<&str> = system_hook_dir
+        .as_deref()
+        .into_iter()
+        .chain(
+            hook_dirs
+                .iter()
+                .map(String::as_str)
+                .filter(|dir| Some(*dir) != system_hook_dir.as_deref()),
+        )
+        .collect();
+    alpm.set_hookdirs(dirs.iter())
 }
 
 fn parse_sig_level(levels: &[String]) -> SigLevel {
@@ -134,4 +152,45 @@ fn register_db(alpm: &mut alpm::Alpm, repo: &pacmanconf::Repository) -> alpm::Re
 
     db.set_usage(usage)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn temp_alpm(name: &str) -> (Alpm, PathBuf) {
+        let root = std::env::temp_dir().join(format!("alpm-utils-{}-{}", name, std::process::id()));
+        // a previous failed run may have left it behind
+        let _ = fs::remove_dir_all(&root);
+        let db = root.join("var/lib/pacman");
+        fs::create_dir_all(&db).unwrap();
+        let alpm = Alpm::new(root.to_str().unwrap(), db.to_str().unwrap()).unwrap();
+        (alpm, root)
+    }
+
+    fn hook_dirs(alpm: &Alpm) -> Vec<String> {
+        alpm.hookdirs().iter().map(str::to_string).collect()
+    }
+
+    #[test]
+    fn test_set_hook_dirs_keeps_system_dir_and_replaces_the_rest() {
+        let (mut alpm, root) = temp_alpm("hookdirs");
+        let system = hook_dirs(&alpm);
+        assert_eq!(system.len(), 1, "libalpm starts with its system hook dir");
+
+        set_hook_dirs(&mut alpm, &["/first/hooks/".to_string()]).unwrap();
+        assert_eq!(hook_dirs(&alpm), [system[0].as_str(), "/first/hooks/"]);
+
+        set_hook_dirs(
+            &mut alpm,
+            &["/second/hooks/".to_string(), system[0].clone()],
+        )
+        .unwrap();
+        assert_eq!(hook_dirs(&alpm), [system[0].as_str(), "/second/hooks/"]);
+
+        drop(alpm);
+        fs::remove_dir_all(root).unwrap();
+    }
 }
