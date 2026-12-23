@@ -218,7 +218,7 @@ impl<T: IntoAlpmListItem> AlpmListMut<T> {
 impl AlpmListMut<String> {
     pub fn push_str(&mut self, s: &str) {
         let s = alloc_str(s);
-        unsafe { self.list = alpm_list_add(self.list, s as *mut c_void) };
+        unsafe { self.list = alpm_list_add(self.list, s) };
     }
 }
 
@@ -408,17 +408,17 @@ unsafe impl IntoAlpmListPtr for &String {
         alloc_str(self)
     }
     fn into_ptr(self) -> *mut c_void {
-        alloc_str(&self)
+        alloc_str(self)
     }
 }
 
 unsafe impl IntoAlpmListPtr for &str {
     type Output = String;
     fn as_ptr(&self) -> *mut c_void {
-        alloc_str(&self)
+        alloc_str(self)
     }
     fn into_ptr(self) -> *mut c_void {
-        alloc_str(&self)
+        alloc_str(self)
     }
 }
 
@@ -430,7 +430,7 @@ unsafe impl IntoAlpmListPtr for &&str {
         alloc_str(self)
     }
     fn into_ptr(self) -> *mut c_void {
-        alloc_str(&self)
+        alloc_str(self)
     }
 }
 
