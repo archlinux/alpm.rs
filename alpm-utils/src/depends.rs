@@ -16,7 +16,7 @@ pub fn satisfies_dep<S: AsRef<str>, V: AsRef<Ver>>(
     satisfies_ver(dep, version)
 }
 
-/// Checks if a dependency is satisdied by a provide.
+/// Checks if a dependency is satisfied by a provide.
 pub fn satisfies_provide(dep: impl AsRef<Dep>, provide: impl AsRef<Dep>) -> bool {
     let dep = dep.as_ref();
     let provide = provide.as_ref();
@@ -61,7 +61,7 @@ pub fn satisfies_dep_nover<S: AsRef<str>>(dep: impl AsRef<Dep>, name: S) -> bool
     dep.as_ref().name() == name.as_ref()
 }
 
-/// Checks if a dependency is satisdied by a provide (name only).
+/// Checks if a dependency is satisfied by a provide (name only).
 pub fn satisfies_provide_nover(dep: impl AsRef<Dep>, provide: impl AsRef<Dep>) -> bool {
     dep.as_ref().name() == provide.as_ref().name()
 }
