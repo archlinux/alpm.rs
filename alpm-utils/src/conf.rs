@@ -24,7 +24,7 @@ pub fn alpm_with_conf(conf: &Config) -> alpm::Result<Alpm> {
     Ok(alpm)
 }
 
-/// Configures an exsting Alpm handle  using a pacman config.
+/// Configures an existing Alpm handle using a pacman config.
 ///
 /// You probably just want to use alpm_with_conf unless you need to do something before the
 /// repos are registered such as setting the db ext.
